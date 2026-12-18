@@ -21,6 +21,7 @@
 # J. Comput. Chem. 32 (2011), 2319--2327, doi:10.1002/jcc.21787
 #
 import MDAnalysis as mda
+import pytest
 
 from MDAnalysisTests.topology.base import ParserBase
 from MDAnalysisTests.datafiles import (
@@ -57,3 +58,15 @@ class TestCRDParser(ParserBase):
         u = mda.Universe(filename)
         expected = ["N", "H", "H", "H", "C", "H", "C"]
         assert (u.atoms.types[:7] == expected).all()
+
+
+def test_malformed_atom_line_reports_line_number(tmpdir):
+    """A malformed atom line raises a useful, location-aware error."""
+    filename = tmpdir.join("malformed.crd")
+    filename.write("* test CRD\n*\n 1\nnot a CRD atom line\n")
+
+    with pytest.raises(
+        ValueError,
+        match=r"Check CRD format at line 4: not a CRD atom line",
+    ):
+        mda.Universe(str(filename))
