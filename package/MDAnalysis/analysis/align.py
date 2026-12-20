@@ -1720,10 +1720,13 @@ def get_matching_atoms(ag1, ag2, tol_mass=0.1, strict=False, match_atoms=True):
                 if match_mask is None:
                     match_mask = np.logical_not(mismatch_mask)
                 ag = g.atoms
-                good = ag.residues.resids[match_mask]  # resid for each residue
-                resids = ag.resids  # resid for each atom
+                # Residue numbers are not globally unique across segments, so
+                # use the topology's globally unique residue indices to keep
+                # only the positionally matched residues.
+                good = ag.residues.resindices[match_mask]
+                resindices = ag.resindices
                 # boolean array for all matching atoms
-                ix_good = np.isin(resids, good)
+                ix_good = np.isin(resindices, good)
                 return ag[ix_good]
 
             _ag1 = get_atoms_byres(ag1)

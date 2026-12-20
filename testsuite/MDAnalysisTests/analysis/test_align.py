@@ -221,6 +221,49 @@ class TestGetMatchingAtoms(object):
         with pytest.warns(SelectionWarning):
             align.get_matching_atoms(u.atoms, ref.atoms)
 
+    def test_duplicate_resids_across_segments(self):
+        """Residue matching must not mix equal resids from different segments."""
+        resids = [1, 2, 1, 2]
+        segindex = [0, 0, 1, 1]
+
+        def make_universe(atoms_per_residue):
+            universe = mda.Universe.empty(
+                sum(atoms_per_residue),
+                n_residues=len(atoms_per_residue),
+                n_segments=2,
+                atom_resindex=np.repeat(
+                    np.arange(len(atoms_per_residue)), atoms_per_residue
+                ),
+                residue_segindex=segindex,
+                trajectory=True,
+            )
+            universe.add_TopologyAttr("resid", resids)
+            universe.add_TopologyAttr("segid", ["A", "B"])
+            universe.add_TopologyAttr(
+                "name", ["CA"] * sum(atoms_per_residue)
+            )
+            universe.add_TopologyAttr(
+                "type", ["C"] * sum(atoms_per_residue)
+            )
+            universe.add_TopologyAttr(
+                "masses", [12.0] * sum(atoms_per_residue)
+            )
+            return universe
+
+        reference = make_universe([3, 3, 3, 3])
+        mobile = make_universe([3, 2, 3, 3])
+
+        with pytest.warns(SelectionWarning):
+            matched_reference, matched_mobile = align.get_matching_atoms(
+                reference.atoms, mobile.atoms, strict=False
+            )
+
+        assert_equal(matched_reference.n_atoms, 9)
+        assert_equal(matched_mobile.n_atoms, 9)
+        assert_array_equal(
+            matched_reference.resindices, matched_mobile.resindices
+        )
+
 
 class TestAlign(object):
     @staticmethod
