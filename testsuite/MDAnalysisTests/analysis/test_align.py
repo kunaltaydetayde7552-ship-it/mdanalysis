@@ -202,6 +202,27 @@ class TestGetMatchingAtoms(object):
             )
             assert_allclose(rmsd[1], 0.0, rtol=0, atol=1.5e-9)
 
+    def test_subselection_alignto_only_transforms_requested_atoms(
+        self, universe, reference
+    ):
+        universe.trajectory[0]
+        reference.trajectory[-1]
+
+        selected = universe.select_atoms("resname ALA")
+        unselected = universe.select_atoms("not resname ALA")
+        selected_before = selected.positions.copy()
+        unselected_before = unselected.positions.copy()
+
+        align.alignto(
+            universe,
+            reference,
+            select="backbone",
+            subselection=selected,
+        )
+
+        assert not np.allclose(selected.positions, selected_before)
+        assert_allclose(unselected.positions, unselected_before)
+
     def test_no_atom_masses(self, universe):
         # if no masses are present
         u = mda.Universe.empty(
